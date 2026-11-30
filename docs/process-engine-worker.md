@@ -185,11 +185,6 @@ Throw `dev.bpmcrafters.processengine.worker.FailJobException` to set the retry c
 These values take precedence even if its cause matches a configured exception.
 
 Configure `dev.bpm-crafters.process-api.worker.backoff-exceptions` to delay retries for specific exception classes.
-After removing reflection and asynchronous invocation wrappers, the worker checks the failure and its cause chain.
-It matches exact classes, not subclasses of a configured class.
-A match keeps the current retry count (including zero), or sets it to `1` if the task has no retry count.
-No backoff is configured by default. Without a match, the worker decrements an existing retry count and sets no delay;
-if the task has no retry count, the worker leaves it unset. Quarkus rejects negative backoff durations and accepts zero.
 
 In Quarkus `application.properties`, quote the fully qualified class name so the dots stay part of the map key:
 
@@ -209,11 +204,6 @@ dev:
           "[java.net.ConnectException]": PT10S
 ```
 
-For Quarkus native executables, the extension registers class-name lookup metadata for exception keys in the packaged
-runtime configuration available at build time. You can still override backoff configuration at launch. If launch-time
-configuration introduces an exception class that is not already registered for lookup, supply class-name lookup metadata
-for it before building the native executable.
-
 ## Configuration
 
 You can configure the Process Engine Worker by adding the following properties to your `application.properties` or `application.yml`:
@@ -226,6 +216,8 @@ dev:
         registerProcessWorkers: true # Enable or disable automatic worker registration
         completeTasksBeforeCommit: false # Determines whether tasks are completed before transaction commit
         tenantId: my-tenant # Specify the tenant ID for all workers, can be overridden by the value in the `@ProcessEngineWorker` annotation
+        backoff-exceptions: # # Enables retries for specific exceptions. This can be used to prevent incidents, e.g. when a service is not reachable.
+          "[java.net.ConnectException]": PT10S
 ```
 
 Use for quarkus kebab-case configurations like, `tenant-id`, `complete-tasks-before-commit`, `register-process-workers`, ...
